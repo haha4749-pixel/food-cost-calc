@@ -4,7 +4,8 @@
 .report-bar .pr-buttons button { min-height: 44px; }
 .report-bar .pr-status { font-size: .9rem; color: #0f766e; }
 .report-bar .pr-details { margin-top: 8px; }
-.report-bar .pr-details summary { cursor: pointer; font-size: .92rem; }
+/* 트랙2 0013(0012 협의 ①): 1장 보고서 미리보기 열기(summary)도 휴대폰에서 누르는 영역 44px 이상(위아래 여백 10px, 여백 포함 44px) */
+.report-bar .pr-details summary { cursor: pointer; font-size: .92rem; box-sizing: border-box; min-height: 44px; padding: 10px 0; }
 .report-bar .pr-preview { white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; margin: 8px 0 0; padding: 10px; background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; font-size: .85rem; line-height: 1.5; user-select: text; -webkit-user-select: text; }
 .report-bar .pr-hint { margin: 8px 0 0; font-size: .84rem; color: #52606d; }
 
