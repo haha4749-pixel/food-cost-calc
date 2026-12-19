@@ -18,9 +18,10 @@ const me = W.DATA.tools.find(t => t.id === SELF);
 
 test('위젯 = 허브 0005 사본: 세금셈 관련 목록에 4호, 허브 url null, 이 도구 배포 전', () => {
   assert.deepEqual(W.DATA.tools.find(t => t.id === 'segeumsem').related, ['import-margin-calc', 'label-quote-tools', 'delivery-margin-calc', 'food-cost-calc']);
-  assert.equal(W.DATA.hub.url, null);
-  assert.equal(me.status, 'predeploy');
-  assert.equal(me.url, null);
+  // 0006: 배포 전이면 이 도구 url null, launch-switch 로 공개하면 live + https 주소. 허브 url 은 null 또는 https
+  if (me.status === 'predeploy') assert.equal(me.url, null);
+  else { assert.equal(me.status, 'live'); assert.match(me.url, /^https:\/\/[^/]+\/(.*\/)?$/); }
+  assert.ok(W.DATA.hub.url === null || /^https:\/\/[^/]+\/(.*\/)?$/.test(W.DATA.hub.url));
 });
 
 test('SEO 메타: robots·OG·트위터 카드, og:title/description = title/description', () => {

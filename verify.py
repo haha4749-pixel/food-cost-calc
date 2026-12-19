@@ -121,7 +121,7 @@ def main():
     check("related-tools.css" in links and "style.css" in links, "style.css / related-tools.css 링크 없음")
     for t, a in p.tags:
         for attr in ("href", "src", "action", "data", "poster"):
-            if attr in a and t != "a":
+            if attr in a and t != "a" and not (t == "link" and a.get("rel") == "canonical"):  # canonical 은 주소 표기(공개 주소와 같은지 따로 검사)
                 check(not is_external(a[attr]), f"외부 리소스: <{t} {attr}={a[attr]}>")
         if t in ("iframe", "object", "embed", "img"):
             errors.append(f"허용하지 않는 태그: <{t}>")
@@ -196,7 +196,7 @@ def main():
     with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
         wsrc = fh.read()
     check("BEGIN GENERATED DATA" in wsrc and '"food-cost-calc"' in wsrc and '"delivery-margin-calc"' in wsrc, "related-tools.js 가 4·5호를 포함한 허브 위젯(0004) 사본이 아님")
-    check(re.search(r'"hub": \{[^}]*"url": null', wsrc) is not None, "related-tools.js: hub.url 이 빈 값이 아님(배포 때 확정)")
+    check(re.search(r'"hub": \{[^}]*"url": (null|"https://[^"]+/")', wsrc) is not None, "related-tools.js: hub.url 이 빈 값이 아님(배포 때 확정)")
     for u in re.findall(r"https?://[^\s\"']+", wsrc):
         check(u.startswith("https://"), f"related-tools.js: https 아닌 주소 {u}")
     with open(os.path.join(ROOT, "style.css"), encoding="utf-8") as fh:
@@ -221,7 +221,7 @@ def main():
     me = next((t for t in wdata["tools"] if t.get("id") == "food-cost-calc"), None)
     check(me is not None, "위젯 데이터에 이 도구 없음")
     seg = next((t for t in wdata["tools"] if t.get("id") == "segeumsem"), {})
-    check("food-cost-calc" in (seg.get("related") or []) and wdata["hub"].get("url") is None,
+    check("food-cost-calc" in (seg.get("related") or []) and (wdata["hub"].get("url") is None or str(wdata["hub"].get("url")).startswith("https://")),
           "related-tools.js 가 허브 0005 사본이 아님(세금셈 관련 목록에 4호 없음) 또는 hub.url 이 빈 값이 아님")
     canon = re.search(r'<link rel="canonical" href="([^"]+)">', html)
     with open(os.path.join(ROOT, "robots.txt"), encoding="utf-8") as fh:
@@ -233,6 +233,11 @@ def main():
         check(re.search(r"^Sitemap:", robots_txt, re.M) is None, "공개 주소가 없는데 robots.txt 에 Sitemap 줄이 있음")
     elif me is not None:
         check(canon is not None and canon.group(1) == me["url"] and meta_of(html, "og:url") == me["url"], "canonical·og:url 이 공개 주소와 다름")
+        # 0006 launch-switch 로 공개한 뒤: sitemap.xml 에 공개 주소, robots.txt 에 Sitemap 줄
+        sm_path = os.path.join(ROOT, "sitemap.xml")
+        sm_txt = open(sm_path, encoding="utf-8").read() if os.path.exists(sm_path) else ""
+        check(("<loc>%s</loc>" % me["url"]) in sm_txt, "공개 주소가 있는데 sitemap.xml 에 그 주소가 없음")
+        check(re.search(r"^Sitemap: %ssitemap\.xml$" % re.escape(me["url"]), robots_txt, re.M) is not None, "공개 주소가 있는데 robots.txt Sitemap 줄이 없거나 다름")
     with open(os.path.join(ROOT, "ads.txt"), encoding="utf-8") as fh:
         ads_lines = fh.read().split("\n")
     check(all((not l.strip()) or l.startswith("#") for l in ads_lines) and not any(re.search(r"pub-\d", l) for l in ads_lines),
