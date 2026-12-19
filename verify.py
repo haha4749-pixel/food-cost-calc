@@ -36,7 +36,7 @@ REQUIRED_IDS = [
 LOCAL_FILES = ["index.html", "calc.js", "app.js", "style.css", "README.md", "run_tests.py",
                "related-tools.js", "related-tools.css", ".gitignore", ".gitattributes"]
 JS_FILES = ["calc.js", "app.js"]
-WIDGET_JS = "related-tools.js"  # 트랙2 허브 0003 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
+WIDGET_JS = "related-tools.js"  # 트랙2 허브 0004 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
 ROW_FIELDS = ("name", "price", "buyQty", "buyUnit", "useQty", "useUnit", "yieldPct")
 VOID = ("input", "meta", "link", "br", "img")
 
@@ -193,7 +193,8 @@ def main():
             check(re.search(pat, src) is None, f"{f}: 금지 패턴 {pat}")
     with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
         wsrc = fh.read()
-    check("BEGIN GENERATED DATA" in wsrc and '"food-cost-calc"' in wsrc, "related-tools.js 가 4호를 포함한 허브 위젯(0003) 사본이 아님")
+    check("BEGIN GENERATED DATA" in wsrc and '"food-cost-calc"' in wsrc and '"delivery-margin-calc"' in wsrc, "related-tools.js 가 4·5호를 포함한 허브 위젯(0004) 사본이 아님")
+    check(re.search(r'"hub": \{[^}]*"url": null', wsrc) is not None, "related-tools.js: hub.url 이 빈 값이 아님(배포 때 확정)")
     for u in re.findall(r"https?://[^\s\"']+", wsrc):
         check(u.startswith("https://"), f"related-tools.js: https 아닌 주소 {u}")
     with open(os.path.join(ROOT, "style.css"), encoding="utf-8") as fh:

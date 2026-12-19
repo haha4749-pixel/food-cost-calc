@@ -92,7 +92,8 @@ test('관련 도구: 허브 위젯 칸(4호) + 위젯 데이터에 4호 포함',
   const me = W.DATA.tools.find(t => t.id === 'food-cost-calc');
   assert.ok(me && me.no === 4 && me.status === 'predeploy' && me.url === null);
   const items = W.buildItems('food-cost-calc', { lang: 'ko' });
-  assert.deepEqual(items.map(i => i.id), ['import-margin-calc', 'label-quote-tools', 'segeumsem']);
+  assert.deepEqual(items.map(i => i.id), ['import-margin-calc', 'label-quote-tools', 'segeumsem', 'delivery-margin-calc']); // 허브 0004(1~5호)
+  assert.equal(items.find(i => i.id === 'delivery-margin-calc').href, null); // 5호 배포 전
   assert.equal(items.find(i => i.id === 'import-margin-calc').href, null); // 배포 전: 링크 없음
   assert.match(items.find(i => i.id === 'segeumsem').href, /^https:\/\//);
 });
@@ -108,4 +109,12 @@ test('문구: 예시 표기·참고용·보장 표현 금지', () => {
   const text = html + app;
   assert.ok(!/무조건|100% 정확|확실한 수익|수익 보장|최저가 보장|대박/.test(text));
   assert.match(html, /이익을 보장하지 않습니다/);
+});
+
+test('0002 위젯 = 허브 0004 사본: 1~5호, 허브 url 빈 값, 세금셈만 공개', () => {
+  const W = require('../related-tools.js');
+  assert.equal(W.DATA.hub.url, null);
+  assert.deepEqual(W.DATA.tools.map(t => t.no + ':' + t.id), ['1:segeumsem', '2:import-margin-calc', '3:label-quote-tools', '4:food-cost-calc', '5:delivery-margin-calc']);
+  for (const t of W.DATA.tools.filter(t => t.id !== 'segeumsem')) { assert.equal(t.status, 'predeploy'); assert.equal(t.url, null); }
+  assert.equal(W.DATA.tools.find(t => t.id === 'segeumsem').status, 'live');
 });
