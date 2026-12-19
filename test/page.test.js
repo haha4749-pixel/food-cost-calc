@@ -101,7 +101,7 @@ test('관련 도구: 허브 위젯 칸(4호) + 위젯 데이터에 4호 포함',
 
 test('스크립트 순서: calc → app → related-tools(defer)', () => {
   const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(srcs, ['calc.js', 'app.js', 'related-tools.js']);
+  assert.deepEqual(srcs, ['calc.js', 'app.js', 'print-report.js', 'related-tools.js']); // 0007: 보고서 모듈은 app.js 다음
 });
 
 test('문구: 예시 표기·참고용·보장 표현 금지', () => {

@@ -15,6 +15,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="related-tools.css">
+<link rel="stylesheet" href="print-report.css">
 </head>
 <body>
 <header class="site-header">
@@ -87,6 +88,8 @@
     <button type="button" id="btn-copy" class="btn-primary">결과 전체 복사</button>
     <button type="button" id="btn-print" class="btn-ghost">인쇄</button>
   </div>
+  <!-- 1장 보고서(인쇄·PDF)·보고용 텍스트: print-report.js 가 버튼·미리보기를 채운다. 입력값은 저장·전송하지 않음 -->
+  <div class="report-bar" id="report-bar" data-print-report data-scope=".panel" data-results=".result" data-print-btn="btn-print"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- 관련 도구: 트랙2 허브 위젯(related-tools.js). 배포 전 도구는 링크 없이 '배포 전'으로만 나온다 -->
@@ -126,6 +129,7 @@
 
 <script src="calc.js"></script>
 <script src="app.js"></script>
+<script src="print-report.js"></script>
 <script src="related-tools.js" defer></script>
 </body>
 </html>

@@ -34,10 +34,10 @@ REQUIRED_IDS = [
     "cc-main", "line-main", "copy-main", "btn-copy", "btn-print", "toast", "page-title", "example-note",
     "ad-top", "ad-bottom", "related-tools", "disclaimer",
 ]
-LOCAL_FILES = ["index.html", "calc.js", "app.js", "style.css", "README.md", "run_tests.py",
+LOCAL_FILES = ["index.html", "calc.js", "app.js", "style.css", "README.md", "run_tests.py", "print-report.js", "print-report.css",
                "related-tools.js", "related-tools.css", ".gitignore", ".gitattributes",
                "privacy.html", "robots.txt", "ads.txt"]
-JS_FILES = ["calc.js", "app.js"]
+JS_FILES = ["calc.js", "app.js", "print-report.js"]
 WIDGET_JS = "related-tools.js"  # 트랙2 허브 0004 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
 ROW_FIELDS = ("name", "price", "buyQty", "buyUnit", "useQty", "useUnit", "yieldPct")
 VOID = ("input", "meta", "link", "br", "img")
@@ -114,7 +114,17 @@ def main():
         if src:
             check(os.path.isfile(os.path.join(ROOT, src)), f"스크립트 파일 없음: {src}")
     order = [s.get("src") for s in scripts]
-    check(order == ["calc.js", "app.js", "related-tools.js"], "스크립트 순서(calc.js → app.js → related-tools.js) 잘못됨")
+    check(order == ["calc.js", "app.js", "print-report.js", "related-tools.js"], "스크립트 순서(calc.js → app.js → print-report.js → related-tools.js) 잘못됨")
+    # 0007 1장 보고서(인쇄·PDF)·보고용 텍스트
+    check(len(re.findall(r"data-print-report", html)) == 1 and 'id="report-bar"' in html, "0007: 보고서 칸(#report-bar[data-print-report]) 1개 없음")
+    check('<link rel="stylesheet" href="print-report.css">' in html, "0007: print-report.css 링크 없음")
+    prcss = open(os.path.join(ROOT, "print-report.css"), encoding="utf-8").read()
+    check("@media print" in prcss and "@page { size: A4 portrait; margin: 12mm; }" in prcss and re.search(r"@import|url\(", prcss) is None,
+          "0007: print-report.css 에 A4 1장 인쇄 규칙이 없거나 외부 리소스가 있음")
+    prjs = open(os.path.join(ROOT, "print-report.js"), encoding="utf-8").read()
+    check("innerHTML" not in prjs and "VERSION = '0007'" in prjs, "0007: print-report.js 는 innerHTML 없이 DOM 으로만 그림")
+    check('data-print-btn="btn-print"' in html and 'id="btn-print"' in html, "0007: 기존 인쇄 버튼(#btn-print)이 1장 보고서 인쇄로 연결되지 않음")
+
     widget_tag = next((s for s in scripts if s.get("src") == WIDGET_JS), {})
     check("defer" in widget_tag, "related-tools.js 는 defer 로 불러야 함(app.js 다음 실행)")
     links = [a.get("href") for t, a in p.tags if t == "link"]
