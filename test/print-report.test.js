@@ -15,7 +15,7 @@ const js = read('print-report.js');
 const css = read('print-report.css');
 
 const CFG = {
-  title: '식품 원가·배합비·로스율 계산기',
+  title: '식품 원가·배합비·납품단가 역산 계산기',
   scripts: ['calc.js', 'app.js', 'print-report.js', 'related-tools.js'],
   sheetOff: false, printBtn: 'btn-print', staticResult: false,
   // app.js 가 하는 일 흉내: 템플릿(#ing-row-tpl)으로 원재료 줄 2개를 만든다
