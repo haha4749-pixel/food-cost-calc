@@ -94,3 +94,9 @@ python run_tests.py
 - `<meta name="format-detection" content="telephone=no">`: 휴대폰 브라우저가 결과 숫자를 전화번호 링크로 바꾸지 않게 합니다. twitter:card 줄은 그대로 한 줄(launch-switch 가 그 바로 뒤에 canonical·og:url 을 넣음).
 - 테크노트(technotehq.com) 실무 가이드 슬롯: `<!-- BEGIN:TECHNOTE … -->` ~ `<!-- END:TECHNOTE -->` 는 트랙2 허브 `technote.js` 로 만든 정적 블록입니다(직접 고치지 말고 허브에서 고친 뒤 복사, 허브 `node scripts/seo-preview.mjs --check` 가 바이트 대조).
   글 주소는 tech-note 저장소에 실제로 있는 글만, 쿼리(utm 등)·target 없음. 추적·광고 코드 0건.
+
+## 모바일 입력·한 줄 복사 보강 (4호 0008, 허브 0008 테크노트 동기화)
+
+- 한 줄 요약에 거래처 제시 단가 결과를 붙였습니다: `· 거래처 제시 단가 2,400원이면 마진 18.9%(완제품 1개 이익 454원)`, 원가보다 낮으면 `(… ○원 손해, 원가 미달)`. 제시 단가를 넣지 않으면 요약은 예전과 같습니다.
+- 숫자 칸 점검(test/mobile-copy.test.js): 원재료 표까지 type=text + inputmode(정수 numeric, 원·소수 decimal) + autocomplete off + enterkeyhint, type=number 없음.
+- 테크노트 슬롯에 12/19 발행 글 '엑셀 피벗테이블 집계가 틀어지는 이유, 원본 데이터부터 점검하기'를 더했습니다(허브 0008 technote.js 생성 블록).

@@ -163,8 +163,10 @@
       });
       secs.push({ title: C.BASIS_LABEL[cost.basis] + ' 권장 납품단가(부가세 별도)', rows: rowsOut });
     }
+    var offerOk = null; // 0008: 한 줄 요약에도 제시 단가 결과를 넣는다
     if (val('offer') !== '') {
       var o = tryCalc(function () { return C.marginForPrice(cost.unitCost, val('offer'), fee, taxable); });
+      if (!o.error) offerOk = o.ok;
       if (o.error) secs.push({ title: '거래처 제시 단가 확인', error: o.error });
       else {
         var neg = o.ok.profit < 0;
@@ -178,7 +180,7 @@
       }
     }
     lastText.price = render('out-price', secs);
-    showLine(target ? C.oneLine(cost, target, { feePct: Number(fee) || 0, taxable: taxable }) : C.oneLine(cost, null));
+    showLine(target ? C.oneLine(cost, target, { feePct: Number(fee) || 0, taxable: taxable, offer: offerOk }) : C.oneLine(cost, null, { offer: offerOk }));
   }
 
   function recalc() { calcPriceView(calcCostView()); }

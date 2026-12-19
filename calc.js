@@ -303,7 +303,11 @@
 
   var BASIS_LABEL = { piece: '완제품 1개', box: '1박스', kg: '1kg' };
 
-  /** 결과 한 줄 요약(메신저·메모 붙여넣기용). */
+  /**
+   * 결과 한 줄 요약(메신저·메모 붙여넣기용).
+   * 0008: opts.offer(marginForPrice 결과)가 있으면 '거래처 제시 단가 ○원이면 마진 ○%(이익/손해)'를 붙인다 —
+   *       단가 협상 때 거래처가 부른 값이 남는지 한 줄로 공유하기 위함.
+   */
   function oneLine(cost, target, opts) {
     opts = opts || {};
     if (!cost) return '';
@@ -316,6 +320,11 @@
         (opts.feePct > 0 ? '(수수료 ' + formatPct(opts.feePct, opts.feePct % 1 ? 1 : 0) + ' 별도)' : '') +
         ' 권장 납품단가 ' + formatWon(target.price) + '(부가세 별도' +
         (opts.taxable === false ? ', 면세' : ', 포함 ' + formatWon(target.priceVat)) + ')';
+    }
+    var o = opts.offer;
+    if (o && isFinite(o.price) && isFinite(o.profit)) {
+      s += ' · 거래처 제시 단가 ' + formatWon(o.price) + '이면 마진 ' + formatPct(o.marginPct) + '(' + BASIS_LABEL[cost.basis] + ' ' +
+        (o.profit < 0 ? formatWon(-o.profit) + ' 손해, 원가 미달' : '이익 ' + formatWon(o.profit)) + ')';
     }
     return s;
   }
