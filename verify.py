@@ -106,7 +106,7 @@ def main():
     check(any(m.get("charset", "").lower() == "utf-8" for m in metas), "meta charset utf-8 없음")
     check(re.search(r"<title>[^<]{10,}</title>", html) is not None, "title 없음")
 
-    scripts = [a for t, a in p.tags if t == "script"]
+    scripts = [a for t, a in p.tags if t == "script" and a.get("type") != "application/ld+json"]  # 0009: JSON-LD 는 실행 스크립트가 아님(아래 따로 검사)
     for s in scripts:
         src = s.get("src")
         check(src is not None, "인라인 script 금지(파일로 분리)")
@@ -269,6 +269,34 @@ def main():
         check(re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", src) is None, f"{name}: 이메일 형식 금지(문의는 자리표시만)")
         check(re.search(r"\b0\d{1,2}-\d{3,4}-\d{4}\b", src) is None, f"{name}: 전화번호 형식 금지")
         check(re.search(r"adsbygoogle|ca-pub-|pagead2\.googlesyndication|googletagmanager|gtag\(|data-ad-client", src, re.I) is None, f"{name}: 실제 광고/추적 코드 흔적")
+
+    # 0009 SEO: JSON-LD(SoftwareApplication·FAQPage, 주소 없음)·화면 FAQ 와 같은 글자·format-detection·테크노트 슬롯(technotehq.com 글만, 추적 파라미터 없음)
+    def _plain(s):
+        import html as _h
+        return re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", "", s))).strip()
+    ld_blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    check(len(ld_blocks) == 1 and html.index(ld_blocks[0]) < html.index("</head>"), "0009: <head> 안 JSON-LD 1개 없음")
+    try:
+        ld = json.loads(ld_blocks[0]) if ld_blocks else {}
+    except ValueError:
+        ld = {}
+        errors.append("0009: JSON-LD 가 JSON 으로 읽히지 않음")
+    nodes = ld.get("@graph", []) if isinstance(ld, dict) else []
+    app = next((n for n in nodes if n.get("@type") == "SoftwareApplication"), {})
+    faq_ld = next((n for n in nodes if n.get("@type") == "FAQPage"), {})
+    check(ld.get("@context") == "https://schema.org" and app.get("name") == meta_of(html, "og:site_name") and app.get("description") == (desc.get("content") if desc else None)
+          and app.get("operatingSystem") == "Web" and app.get("inLanguage") == "ko-KR" and (app.get("offers") or {}).get("price") == "0", "0009: SoftwareApplication(이름=og:site_name·설명=description·Web·ko-KR·무료) 아님")
+    check(ld_blocks and re.search(r"https?://", ld_blocks[0].replace('"https://schema.org"', "")) is None, "0009: JSON-LD 에 주소가 있음(공개 주소는 launch-switch 가 canonical·og:url 로만 넣음)")
+    fsec = re.search(r'<section class="faq-section" id="faq".*?</section>', html, re.S)
+    faq_html = [(_plain(q), _plain(a)) for q, a in re.findall(r"<details class=\"faq-item\"><summary[^>]*>(.*?)</summary>\s*<p[^>]*>(.*?)</p></details>", fsec.group(0) if fsec else "", re.S)]
+    faq_json = [(e.get("name"), (e.get("acceptedAnswer") or {}).get("text")) for e in faq_ld.get("mainEntity", [])]
+    check(len(faq_html) >= 3 and faq_html == faq_json, "0009: 화면 FAQ(section#faq) 와 FAQPage JSON-LD 가 다름")
+    check(meta_of(html, "format-detection") == "telephone=no", "0009: meta format-detection telephone=no 없음")
+    tn = re.findall(r"<!-- BEGIN:TECHNOTE [^>]*-->(.*?)<!-- END:TECHNOTE -->", html, re.S)
+    check(len(tn) == 1 and 'data-technote-slot="food-cost-calc"' in tn[0], "0009: 테크노트 슬롯(BEGIN:TECHNOTE, data-technote-slot) 1개 없음")
+    tn_links = re.findall(r'<a href="([^"]+)"', tn[0]) if tn else []
+    check(2 <= len(tn_links) <= 4 and all(re.fullmatch(r"https://technotehq\.com/posts/[a-z0-9-]+\.html", u) for u in tn_links) and not re.search(r"target=|utm_", tn[0] if tn else ""),
+          "0009: 테크노트 링크는 https://technotehq.com/posts/<slug>.html 2~4개만(쿼리·추적·target 금지)")
 
     # 저장소 위생
     with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:

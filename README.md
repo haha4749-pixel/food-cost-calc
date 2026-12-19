@@ -85,3 +85,12 @@ python run_tests.py
   - 파일 이름: `제목_계산결과_YYYYMMDD-HHMM.csv` (입력값은 파일 이름에 넣지 않음).
 - 브라우저 안에서 Blob 으로 만들어 내려받고 임시 주소는 곧바로 해제한다. 서버 전송·저장·추적 코드 없음. 내려받기가 막힌 브라우저면 안내 문구를 띄우고 텍스트 미리보기를 연다.
 - 테스트: `test/csv-export.test.js`(실제 index.html 을 작은 DOM 으로 읽어 toCsv·수식 주입 방지·숫자 열·파일 이름·Blob 내려받기·버튼 연결 확인).
+
+## 0009 검색 노출(SEO)·JSON-LD·테크노트 실무 가이드 슬롯
+
+- `<head>` 에 JSON-LD 1개: `SoftwareApplication`(이름 = og:site_name, 설명 = meta description, Web·ko-KR·무료 Offer, 기능 3줄) + `FAQPage`.
+  **주소(url)는 넣지 않습니다** — 공개 주소는 허브 launch-switch 가 `canonical`·`og:url` 로만 넣으므로 JSON-LD 는 전환·되돌리기에 영향받지 않습니다.
+- 화면에 `자주 묻는 질문`(section#faq, 질문 5개)을 두고 FAQPage 는 그 글자와 똑같이 맞춥니다(구글은 화면에 없는 FAQ 마크업을 허용하지 않음). 글자를 고치면 JSON-LD 도 같이 고칩니다(verify.py·test/seo.test.js 가 대조).
+- `<meta name="format-detection" content="telephone=no">`: 휴대폰 브라우저가 결과 숫자를 전화번호 링크로 바꾸지 않게 합니다. twitter:card 줄은 그대로 한 줄(launch-switch 가 그 바로 뒤에 canonical·og:url 을 넣음).
+- 테크노트(technotehq.com) 실무 가이드 슬롯: `<!-- BEGIN:TECHNOTE … -->` ~ `<!-- END:TECHNOTE -->` 는 트랙2 허브 `technote.js` 로 만든 정적 블록입니다(직접 고치지 말고 허브에서 고친 뒤 복사, 허브 `node scripts/seo-preview.mjs --check` 가 바이트 대조).
+  글 주소는 tech-note 저장소에 실제로 있는 글만, 쿼리(utm 등)·target 없음. 추적·광고 코드 0건.

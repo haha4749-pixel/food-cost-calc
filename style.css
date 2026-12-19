@@ -101,3 +101,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .legal-meta { margin: 2px 0 10px; color: var(--muted); font-size: .82rem; }
 .legal section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 12px 0; }
 .legal section p { margin: 4px 0; font-size: .92rem; }
+
+/* 0009: 자주 묻는 질문(FAQPage JSON-LD 와 같은 글자)·테크노트 실무 가이드 슬롯(허브 technote.js 생성) */
+.faq-section { margin: 24px 0; }
+.faq-section details { border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.faq-section summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.faq-section details p { margin: 8px 0 0; line-height: 1.6; }
+.technote-guides { margin: 24px 0; }
+.technote-guides ul { margin: 8px 0 0; padding-left: 1.2em; }
+.technote-guides li { margin: 6px 0; line-height: 1.5; }
+.technote-guides a { font-weight: 600; }
+.technote-why { display: block; font-size: .9em; opacity: .8; }
+.technote-note { font-size: .9em; opacity: .8; margin: 4px 0 0; }
+@media print { .faq-section, .technote-guides { display: none !important; } }
