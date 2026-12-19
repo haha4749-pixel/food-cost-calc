@@ -104,9 +104,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 /* 0009: 자주 묻는 질문(FAQPage JSON-LD 와 같은 글자)·테크노트 실무 가이드 슬롯(허브 technote.js 생성) */
 .faq-section { margin: 24px 0; }
-.faq-section details { border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
-.faq-section summary { cursor: pointer; font-weight: 600; min-height: 24px; }
-.faq-section details p { margin: 8px 0 0; line-height: 1.6; }
+/* 트랙2 0012(0011 협의 ②): 질문 제목(summary)을 누르는 영역 44px 이상. 위아래 여백을 details 에서 summary 로 옮겨
+   닫힌 상자 높이(46px)는 그대로, 손가락으로 누르는 곳만 넓어짐 */
+.faq-section details { border: 1px solid #d0d7de; border-radius: 8px; padding: 0 12px; margin: 8px 0; }
+.faq-section summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+.faq-section details p { margin: 0 0 10px; line-height: 1.6; }
 .technote-guides { margin: 24px 0; }
 .technote-guides ul { margin: 8px 0 0; padding-left: 1.2em; }
 .technote-guides li { margin: 6px 0; line-height: 1.5; }

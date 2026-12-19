@@ -36,6 +36,9 @@ test('0009 이름 통일: title 은 이름으로 시작, og:title = title, 옛 �
   assert.ok(title.startsWith(NAME + ' | '), title);
   assert.ok(title.includes('로스율'), '검색어 로스율 유지');
   assert.ok(title.length >= 10 && title.length <= 70, title.length + '자');
+  // 트랙2 0012(0011 협의 ③): 모바일 검색 결과에서 잘리지 않게 30자 이내 — '이름 | 로스율 반영'(꼬리 '·수율' 뺌, 수율은 설명·FAQ 에 그대로)
+  assert.ok(title.length <= 30, title.length + '자(30자 넘음): ' + title);
+  assert.equal(title, NAME + ' | 로스율 반영');
   assert.equal(meta(html, 'og:title'), title);
   for (const f of ['index.html', 'privacy.html', 'README.md', 'app.js'])
     assert.ok(!read(f).includes('로스율 계산기'), f + ' 에 옛 이름');
