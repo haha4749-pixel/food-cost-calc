@@ -34,14 +34,14 @@
 | `app.js` | 화면 연결(입력→계산→표시, 줄 추가·삭제, Enter 이동, 복사) |
 | `style.css` | 스타일 |
 | `related-tools.js`·`.css` | 트랙2 허브 관련 도구 위젯(허브 `integration/` 0004 와 바이트 동일) |
-| `test/*.test.js` | Node 단위 테스트(`node --test test/`) |
+| `test/*.test.js` | Node 단위 테스트(`node --test`) |
 | `run_tests.py` | 전체 테스트 실행기(Node 테스트 + 파이썬 Decimal 독립 재계산 대조 + verify.py) |
 | `verify.py` | 정적 검증(필수 id, 외부 리소스·추적 코드 없음, 모바일 입력 속성, 복사 카드, 예시·면책 문구, 저장소 위생) |
 
 ## 실행
 
 ```
-node --test test/
+node --test
 python verify.py
 python run_tests.py
 ```

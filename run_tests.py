@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """식품 원가·배합비·납품단가 역산 계산기 테스트 실행기 (파이썬 표준 라이브러리만 사용).
 
-1) node --test test/  : calc.js 단위 테스트 + 화면 연결 정합성 테스트
+1) node --test       : calc.js 단위 테스트 + 화면 연결 정합성 테스트 (Node 22+ 디렉터리 인자 거부 회피, 자동 탐색)
 2) 파이썬 독립 재계산 : 같은 입력을 파이썬(Decimal)으로 따로 계산해 calc.js 결과와 대조
    - 배치 원가(원재료 1~6줄, 단위 kg/g/L/mL/개, 손질·공정 수율, 수량 직접/중량 계산, 포장·박스비, 불량률, 기준 단위 3종) 무작위 500건
    - 권장 납품단가(마진·수수료·올림 단위·과세/면세) 무작위 600건 + 제시 단가 마진 300건
@@ -30,7 +30,7 @@ def run_node_tests():
     if not node:
         print("[실패] node 를 찾을 수 없습니다 (Node 20 이상 필요)")
         return False, 0
-    proc = subprocess.run([node, "--test", "test/"], cwd=ROOT, capture_output=True,
+    proc = subprocess.run([node, "--test"], cwd=ROOT, capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     out = proc.stdout + proc.stderr
     m_pass = re.search(r"^ℹ pass (\d+)", out, re.M) or re.search(r"^# pass (\d+)", out, re.M)
