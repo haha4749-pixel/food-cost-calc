@@ -122,7 +122,9 @@ def main():
     check("@media print" in prcss and "@page { size: A4 portrait; margin: 12mm; }" in prcss and re.search(r"@import|url\(", prcss) is None,
           "0007: print-report.css 에 A4 1장 인쇄 규칙이 없거나 외부 리소스가 있음")
     prjs = open(os.path.join(ROOT, "print-report.js"), encoding="utf-8").read()
-    check("innerHTML" not in prjs and "VERSION = '0007'" in prjs, "0007: print-report.js 는 innerHTML 없이 DOM 으로만 그림")
+    check("innerHTML" not in prjs and "VERSION = '0008'" in prjs, "0007: print-report.js 는 innerHTML 없이 DOM 으로만 그림")
+    # 0008 CSV(엑셀) 내려받기: UTF-8 BOM·브라우저 안 Blob·임시 주소 해제, 테스트 파일
+    check(os.path.exists(os.path.join(ROOT, "test", "csv-export.test.js")) and "function toCsv(" in prjs and "'\\uFEFF'" in prjs and "revokeObjectURL" in prjs and "pr-csv" in prjs, "0008: CSV(엑셀) 내려받기(BOM·Blob·주소 해제)·test/csv-export.test.js 없음")
     check('data-print-btn="btn-print"' in html and 'id="btn-print"' in html, "0007: 기존 인쇄 버튼(#btn-print)이 1장 보고서 인쇄로 연결되지 않음")
 
     widget_tag = next((s for s in scripts if s.get("src") == WIDGET_JS), {})

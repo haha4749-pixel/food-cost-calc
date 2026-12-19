@@ -159,7 +159,7 @@ test('print-report.js: 외부 요청·저장·eval·innerHTML 없음, window.pri
     assert.doesNotMatch(js, pat, String(pat));
   }
   assert.match(js, /win\.print\(\)/);
-  assert.equal(PR.VERSION, '0007');
+  assert.equal(PR.VERSION, '0008'); // 0008: CSV(엑셀) 내려받기 추가(test/csv-export.test.js)
 });
 
 test('print-report.css: A4 1장 인쇄(@page)·시트만 인쇄·외부 리소스 없음', () => {

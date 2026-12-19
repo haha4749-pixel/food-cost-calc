@@ -1,7 +1,10 @@
 /*
- * 1장 보고서(인쇄·PDF 저장)와 보고용 텍스트 리포트 — 트랙2 계산기 공용 모듈 (print-report 0007)
+ * 1장 보고서(인쇄·PDF 저장)와 보고용 텍스트 리포트, CSV(엑셀) 내려받기 — 트랙2 계산기 공용 모듈 (print-report 0008)
  *
- * - 화면의 입력값과 계산 결과를 그대로 읽어 (1) 거래처·상사 보고용 텍스트, (2) 인쇄 전용 1장 시트를 만든다.
+ * - 화면의 입력값과 계산 결과를 그대로 읽어 (1) 거래처·상사 보고용 텍스트, (2) 인쇄 전용 1장 시트,
+ *   (3) 품의서·원가표에 붙여 쓸 CSV(UTF-8 BOM, 엑셀에서 한글 그대로) 를 같은 내용으로 만든다(0008).
+ * - CSV 는 브라우저 안에서 Blob 으로 만들어 바로 내려받는다(서버 전송·저장 없음). =,+,-,@ 로 시작하는 칸은
+ *   엑셀이 수식으로 읽지 않게 앞에 ' 를 붙인다(순수 숫자 -123 같은 값만 그대로). 숫자 칸에는 단위·쉼표를 뺀 값을 따로 적는다.
  * - 계산은 하지 않는다. 각 계산기가 화면에 그린 결과를 옮겨 적기만 한다.
  * - 외부 라이브러리·외부 요청 없음. 입력값을 어디에도 저장하지 않는다(저장소·쿠키·주소 변경 없음).
  * - 출처 주소는 http(s) 로 열렸을 때만, 쿼리·해시(입력값) 없이 경로까지만 적는다.
@@ -23,7 +26,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '0007';
+  var VERSION = '0008';
   var TXT = {
     ko: {
       print: '1장 보고서 인쇄·PDF 저장',
@@ -31,6 +34,17 @@
       preview: '보고서 미리보기(텍스트)',
       copied: '보고서 텍스트를 복사했습니다',
       copyFail: '복사가 막혔습니다. 미리보기 글을 길게 눌러 복사하세요',
+      csv: 'CSV(엑셀) 내려받기',
+      csvDone: 'CSV 파일을 내려받았습니다(엑셀에서 바로 열림)',
+      csvFail: '이 브라우저는 파일 내려받기를 막았습니다. 보고용 텍스트 복사를 이용하세요',
+      fileTag: '계산결과',
+      colSection: '구역',
+      colKind: '구분',
+      colName: '항목',
+      colValue: '값',
+      colNumber: '숫자(단위·쉼표 뺌)',
+      kindReport: '보고서',
+      kindNote: '참고',
       reportTitle: '계산 결과 보고',
       made: '작성',
       inputs: '입력값',
@@ -42,7 +56,7 @@
       note: '참고용 계산 결과입니다. 실제 신고·계약·납품 전에는 담당자·전문가 확인이 필요합니다.',
       privacy: '이 보고서는 브라우저 안에서만 만들었고 입력값은 저장·전송하지 않았습니다.',
       source: '출처',
-      hint: '입력값과 결과를 회사·거래처 보고용 1장으로 정리합니다(인쇄 창에서 "PDF로 저장"을 고르면 파일로 남습니다). 우리 회사 양식에 맞춘 계산기·보고서가 필요하면 페이지 아래 문의 안내를 이용하세요.'
+      hint: '입력값과 결과를 회사·거래처 보고용 1장으로 정리합니다(인쇄 창에서 "PDF로 저장"을 고르면 파일로 남습니다). CSV(엑셀) 내려받기로 같은 내용을 품의서·원가표에 붙여 쓸 수 있습니다. 우리 회사 양식에 맞춘 계산기·보고서가 필요하면 페이지 아래 문의 안내를 이용하세요.'
     },
     en: {
       print: 'Print 1-page report / save PDF',
@@ -50,6 +64,17 @@
       preview: 'Report preview (text)',
       copied: 'Report text copied',
       copyFail: 'Copy was blocked. Long-press the preview text to copy it',
+      csv: 'Download CSV (Excel)',
+      csvDone: 'CSV file downloaded (opens in Excel)',
+      csvFail: 'This browser blocked the download. Use Copy report text instead',
+      fileTag: 'results',
+      colSection: 'Section',
+      colKind: 'Type',
+      colName: 'Item',
+      colValue: 'Value',
+      colNumber: 'Number (no unit or commas)',
+      kindReport: 'Report',
+      kindNote: 'Note',
       reportTitle: 'Calculation report',
       made: 'Prepared',
       inputs: 'Inputs',
@@ -61,7 +86,7 @@
       note: 'For reference only. Check with your accountant, broker or partner before filing, contracting or shipping.',
       privacy: 'This report was made inside your browser; inputs were not stored or sent anywhere.',
       source: 'Source',
-      hint: 'Puts your inputs and results on one page for your boss or partner (choose "Save as PDF" in the print dialog to keep a file). Need a calculator or report in your own company format? See the contact note at the bottom of the page.'
+      hint: 'Puts your inputs and results on one page for your boss or partner (choose "Save as PDF" in the print dialog to keep a file). Download CSV (Excel) gives the same content for your own spreadsheets. Need a calculator or report in your own company format? See the contact note at the bottom of the page.'
     }
   };
 
@@ -401,6 +426,89 @@
     return L.join('\n');
   }
 
+  // ------------------------------------------------------------ 모델 → CSV (0008)
+  // 엑셀이 수식으로 읽는 첫 글자(= + - @ 탭 CR, 전각 포함). 순수 숫자(-123, -1.5)만 그대로 둔다.
+  var FORMULA_START = /^[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/;
+  var PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+  function csvSafe(v) {
+    var s = String(v == null ? '' : v).replace(/\r\n?|\n/g, ' ');
+    if (FORMULA_START.test(s) && !PLAIN_NUMBER.test(s)) s = "'" + s;
+    return s;
+  }
+  function csvCell(v) { return '"' + csvSafe(v).replace(/"/g, '""') + '"'; }
+  // "25,000원", "-1,250 원", "12.5%", "₩3,000", "12.5 USD" → 숫자만("25000", "-1250", "12.5" …). 그 밖(문장·범위·날짜)은 빈칸.
+  function numberOf(v) {
+    var m = /^([+\-\u2212]?)\s*[₩$€£¥]?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^\d\s:~\/][^\d:~\/]{0,7})?$/.exec(clean(v));
+    if (!m) return '';
+    var n = m[2].replace(/,/g, '') + (m[3] || '');
+    n = n.replace(/^0+(?=\d)/, '');
+    return (m[1] && m[1] !== '+' && !/^0(\.0+)?$/.test(n) ? '-' : '') + n;
+  }
+  function splitPair(t) {
+    var i = t.indexOf(': ');
+    return i > 0 ? [t.slice(0, i), t.slice(i + 2)] : [t, ''];
+  }
+  /** 모델 → CSV 행 배열(각 행은 문자열 배열). 첫 행은 머리글 */
+  function toCsvRows(model) {
+    var T = TXT[model.lang] || TXT.ko;
+    var rows = [[T.colSection, T.colKind, T.colName, T.colValue, T.colNumber]];
+    rows.push(['', T.kindReport, T.reportTitle, model.title, '']);
+    rows.push(['', T.kindReport, T.made, model.date, '']);
+    var anyResult = false;
+    model.sections.forEach(function (s) {
+      var h = s.heading || '';
+      s.inputs.forEach(function (it) {
+        if (it.type === 'table') {
+          if (it.head.some(function (x) { return x; })) rows.push([h, T.inputs].concat(it.head));
+          it.rows.forEach(function (r) { rows.push([h, T.inputs].concat(r)); });
+        } else rows.push([h, T.inputs, it.name, it.value, numberOf(it.value)]);
+      });
+      s.results.forEach(function (r) {
+        anyResult = true;
+        if (r.t.indexOf(' | ') >= 0) { rows.push([h, T.results].concat(r.t.split(' | '))); return; }
+        if (r.h) { rows.push([h, T.results, r.t, '', '']); return; }
+        var p = splitPair(r.t);
+        rows.push([h, T.results, p[0], p[1], p[1] ? numberOf(p[1]) : '']);
+      });
+    });
+    if (!anyResult) rows.push(['', T.results, T.empty, '', '']);
+    rows.push(['', T.kindNote, T.note, '', '']);
+    rows.push(['', T.kindNote, T.privacy, '', '']);
+    if (model.url) rows.push(['', T.kindNote, T.source, model.url, '']);
+    return rows;
+  }
+  /** 모델 → CSV 글(UTF-8 BOM + CRLF, 모든 칸 큰따옴표). 엑셀(한국어 Windows)에서 더블클릭으로 열어도 한글이 그대로 */
+  function toCsv(model) {
+    return '\uFEFF' + toCsvRows(model).map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  /** 파일 이름: 제목_계산결과_YYYYMMDD-HHMM.csv (파일명에 못 쓰는 글자는 뺀다, 입력값은 넣지 않는다) */
+  function csvFilename(model) {
+    var T = TXT[model.lang] || TXT.ko;
+    var base = clean(model.title).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'report';
+    var d = String(model.date || '').replace(/\D/g, '');
+    var stamp = d.length >= 12 ? d.slice(0, 8) + '-' + d.slice(8, 12) : (d || 'now');
+    return base + '_' + T.fileTag + '_' + stamp + '.csv';
+  }
+  /** 브라우저 안에서 Blob → 임시 주소 → a[download] 클릭 → 주소 해제. 서버 전송·저장 없음. 성공하면 true */
+  function downloadCsv(win, doc, text, name) {
+    if (!win || typeof win.Blob !== 'function') return false;
+    var blob = new win.Blob([text], { type: 'text/csv;charset=utf-8' });
+    var nav = win.navigator;
+    if (nav && typeof nav.msSaveOrOpenBlob === 'function') { nav.msSaveOrOpenBlob(blob, name); return true; }
+    var U = win.URL || win.webkitURL;
+    if (!U || typeof U.createObjectURL !== 'function') return false;
+    var url = U.createObjectURL(blob);
+    var a = doc.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', name);
+    a.setAttribute('rel', 'noopener');
+    a.style.display = 'none';
+    doc.body.appendChild(a);
+    try { a.click(); } finally { doc.body.removeChild(a); }
+    setTimeout(function () { U.revokeObjectURL(url); }, 1500);
+    return true;
+  }
+
   // ------------------------------------------------------------ 모델 → 인쇄 전용 시트(DOM 노드만 만들고 HTML 문자열은 쓰지 않음)
   function renderSheet(doc, sheet, model) {
     var T = TXT[model.lang] || TXT.ko;
@@ -524,6 +632,8 @@
     if (!pb && opts.sheet) { ownPrint = mk('button', 'btn-primary pr-print', 'button'); row.appendChild(ownPrint); }
     var cb = mk('button', (ownPrint ? 'btn-ghost' : 'btn-primary') + ' pr-copy', 'button');
     row.appendChild(cb);
+    var xb = mk('button', 'btn-ghost pr-csv', 'button');
+    row.appendChild(xb);
     var status = mk('span', 'pr-status');
     status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     row.appendChild(status);
@@ -546,16 +656,18 @@
       doc.documentElement.classList.add('pr-ready');
     }
 
-    var lastText = '';
+    var lastText = '', lastModel = null;
     function T() { return TXT[langOf(doc)] || TXT.ko; }
     function refresh() {
       var t = T();
       if (ownPrint) ownPrint.textContent = t.print;
       if (pb && opts.sheet) pb.textContent = t.print;
       cb.textContent = t.copy;
+      xb.textContent = t.csv;
       sum.textContent = t.preview;
       hint.textContent = t.hint;
       var model = collect(doc, { scope: opts.scope, results: opts.results, location: win.location });
+      lastModel = model;
       lastText = toText(model);
       pre.textContent = lastText;
       if (sheet) { renderSheet(doc, sheet, model); fitOnePage(sheet); }
@@ -588,9 +700,19 @@
         cb._t = setTimeout(function () { status.textContent = ''; }, ok ? 2000 : 4000);
       });
     });
+    xb.addEventListener('click', function () {
+      clearTimeout(timer);
+      refresh();
+      var ok = false;
+      try { ok = downloadCsv(win, doc, toCsv(lastModel), csvFilename(lastModel)); } catch (e) { ok = false; }
+      status.textContent = ok ? T().csvDone : T().csvFail;
+      if (!ok) det.open = true;
+      clearTimeout(xb._t);
+      xb._t = setTimeout(function () { status.textContent = ''; }, ok ? 2500 : 4000);
+    });
     refresh();
     setTimeout(refresh, 80);
-    return { refresh: refresh, text: function () { return lastText; } };
+    return { refresh: refresh, text: function () { return lastText; }, csv: function () { return lastModel ? toCsv(lastModel) : ''; } };
   }
 
   function autoStart(win) {
@@ -605,6 +727,7 @@
   return {
     VERSION: VERSION, TXT: TXT, PAGE_PX: PAGE_PX,
     collect: collect, toText: toText, renderSheet: renderSheet, fitOnePage: fitOnePage,
+    toCsv: toCsv, toCsvRows: toCsvRows, csvCell: csvCell, csvSafe: csvSafe, numberOf: numberOf, csvFilename: csvFilename, downloadCsv: downloadCsv,
     parseSel: parseSel, matches: matches, sourceUrl: sourceUrl, fmtDate: fmtDate,
     autoStart: autoStart, start: start
   };
