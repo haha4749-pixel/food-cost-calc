@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 배포 전(공개 주소 미정). 주소가 정해지면 sitemap.xml 을 만들고 아래 줄을 실제 주소로 추가한다(가짜 주소 금지).
+# Sitemap: <공개 주소>/sitemap.xml

@@ -92,3 +92,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ing-row input[type=text], .ing-row select { padding: 8px; min-height: 40px; }
 }.row.mrow .k { flex: 0 0 auto; white-space: nowrap; }
 .row.mrow .v { flex: 1 1 auto; }
+
+/* 0005(공개 준비): 하단 안내(개인정보처리방침·면책·문의 자리표시)와 개인정보처리방침 페이지 */
+#site-footer { border-top: 1px solid var(--line); border-bottom: 0; margin-top: 18px; padding: 14px 0 22px; color: var(--muted); font-size: .82rem; }
+#site-footer p { margin: 0 0 4px; }
+#site-footer a { color: inherit; text-decoration: underline; }
+.legal-home { margin: 10px 0 2px; font-size: .88rem; }
+.legal-meta { margin: 2px 0 10px; color: var(--muted); font-size: .82rem; }
+.legal section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 12px 0; }
+.legal section p { margin: 4px 0; font-size: .92rem; }

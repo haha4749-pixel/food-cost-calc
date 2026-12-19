@@ -53,3 +53,12 @@ python run_tests.py
 - `related-tools.js`·`.css` 를 트랙2 허브 0004 `integration/` 파일과 바이트 단위로 같게 맞췄습니다(5호 배달앱 마진 계산기 추가, 4호 관련 목록에 5호 포함).
 - 5호는 배포 전이라 링크 없이 '배포 전'으로만 나옵니다. 허브 공개 주소(`hub.url`)는 빈 값 유지.
 - 테스트: 관련 도구 순서(2호 → 3호 → 1호 → 5호)와 위젯 데이터(1~5호·배포 전·url 빈 값) 검사를 추가했습니다.
+
+## 공개 준비 (0003, 2026-12-19)
+
+- 화면 하단(`</main>` 바로 뒤)에 **개인정보처리방침 · 면책 안내 · 문의 자리표시** 안내를 붙였습니다. 문의는 실제 연락처 없이 `data-contact-placeholder` 문구만 둡니다(정식 공개 때 교체).
+- `privacy.html`: 개인정보처리방침 초안 0.1 — 수집 없음, 입력값은 브라우저 안에서만 처리, 쿠키·저장소 없음, 광고(AdSense)·통계는 도입 전에 방침을 먼저 개정.
+- SEO: `meta robots`, OG(type·site_name·title·description·locale), `twitter:card`. 공개 주소가 없으므로 canonical·og:url·`sitemap.xml` 은 넣지 않고, `robots.txt` 의 Sitemap 줄도 주석으로만 둡니다.
+- `ads.txt`: AdSense 승인 전이라 주석만(게시자 ID 없음). 광고 코드도 없습니다.
+- 관련 도구 위젯은 트랙2 허브 0005 사본(세금셈 관련 목록에 4호 원가 계산기 포함).
+- 검사: `verify.py` 의 공개 준비 검사 + `test/publish.test.js`. 공개할 때 순서는 허브 `integration/publish-checklist.md`.

@@ -43,7 +43,8 @@
         "related": [
           "import-margin-calc",
           "label-quote-tools",
-          "delivery-margin-calc"
+          "delivery-margin-calc",
+          "food-cost-calc"
         ]
       },
       {

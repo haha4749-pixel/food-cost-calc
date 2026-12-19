@@ -1,0 +1,2 @@
+# ads.txt — Google AdSense 승인 후 발급받은 게시자 ID 한 줄로 채웁니다.
+# 승인 전에는 비워 두는 것이 맞습니다(가짜 ID 금지). 형식 예: google.com, pub-<16자리 게시자 번호>, DIRECT, f08c47fec0942fa0

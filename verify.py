@@ -14,6 +14,7 @@
 
 사용: python verify.py   (종료 코드 0 = 통과)
 """
+import json
 import os
 import re
 import subprocess
@@ -34,7 +35,8 @@ REQUIRED_IDS = [
     "ad-top", "ad-bottom", "related-tools", "disclaimer",
 ]
 LOCAL_FILES = ["index.html", "calc.js", "app.js", "style.css", "README.md", "run_tests.py",
-               "related-tools.js", "related-tools.css", ".gitignore", ".gitattributes"]
+               "related-tools.js", "related-tools.css", ".gitignore", ".gitattributes",
+               "privacy.html", "robots.txt", "ads.txt"]
 JS_FILES = ["calc.js", "app.js"]
 WIDGET_JS = "related-tools.js"  # 트랙2 허브 0004 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
 ROW_FIELDS = ("name", "price", "buyQty", "buyUnit", "useQty", "useUnit", "yieldPct")
@@ -200,6 +202,56 @@ def main():
     with open(os.path.join(ROOT, "style.css"), encoding="utf-8") as fh:
         css = fh.read()
     check(re.search(r"@import|url\(\s*['\"]?(https?:)?//", css) is None, "style.css 외부 리소스")
+
+    # 공개 준비(0003): 하단 안내·privacy.html·SEO 메타·robots.txt·ads.txt. 공개 주소(위젯 데이터의 이 도구 url)가
+    # 없으면 canonical·og:url·sitemap.xml·Sitemap 줄을 두지 않는다(가짜 주소 금지). 문의는 자리표시만(연락처 형식 금지).
+    def meta_of(src, key):
+        mm = re.search(r'<meta\s+(?:name|property)="%s"\s+content="([^"]*)"' % re.escape(key), src)
+        return mm.group(1) if mm else None
+    title_m = re.search(r"<title>([^<]+)</title>", html)
+    check(meta_of(html, "robots") == "index,follow", "meta robots index,follow 없음")
+    check(meta_of(html, "og:type") == "website" and meta_of(html, "og:site_name") == "식품 원가·배합비·납품단가 역산 계산기" and meta_of(html, "og:locale") == "ko_KR",
+          "og:type·og:site_name·og:locale(ko_KR) 없음 또는 다름")
+    check(title_m is not None and meta_of(html, "og:title") == title_m.group(1), "og:title 이 title 과 다름")
+    check(desc is not None and meta_of(html, "og:description") == desc.get("content"), "og:description 이 description 과 다름")
+    check(meta_of(html, "twitter:card") == "summary", "twitter:card summary 없음")
+    with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
+        wdm = re.search(r"var DATA = (\{.*?\n  \});", fh.read(), re.S)
+    wdata = json.loads(wdm.group(1)) if wdm else {"tools": [], "hub": {}}
+    me = next((t for t in wdata["tools"] if t.get("id") == "food-cost-calc"), None)
+    check(me is not None, "위젯 데이터에 이 도구 없음")
+    seg = next((t for t in wdata["tools"] if t.get("id") == "segeumsem"), {})
+    check("food-cost-calc" in (seg.get("related") or []) and wdata["hub"].get("url") is None,
+          "related-tools.js 가 허브 0005 사본이 아님(세금셈 관련 목록에 4호 없음) 또는 hub.url 이 빈 값이 아님")
+    canon = re.search(r'<link rel="canonical" href="([^"]+)">', html)
+    with open(os.path.join(ROOT, "robots.txt"), encoding="utf-8") as fh:
+        robots_txt = fh.read()
+    check(re.search(r"^User-agent: \*$", robots_txt, re.M) and re.search(r"^Allow: /$", robots_txt, re.M), "robots.txt 전체 허용 아님")
+    if me is not None and me.get("url") is None:
+        check(canon is None and meta_of(html, "og:url") is None, "공개 주소가 없는데 canonical·og:url 이 있음")
+        check(not os.path.exists(os.path.join(ROOT, "sitemap.xml")), "공개 주소가 없는데 sitemap.xml 이 있음")
+        check(re.search(r"^Sitemap:", robots_txt, re.M) is None, "공개 주소가 없는데 robots.txt 에 Sitemap 줄이 있음")
+    elif me is not None:
+        check(canon is not None and canon.group(1) == me["url"] and meta_of(html, "og:url") == me["url"], "canonical·og:url 이 공개 주소와 다름")
+    with open(os.path.join(ROOT, "ads.txt"), encoding="utf-8") as fh:
+        ads_lines = fh.read().split("\n")
+    check(all((not l.strip()) or l.startswith("#") for l in ads_lines) and not any(re.search(r"pub-\d", l) for l in ads_lines),
+          "ads.txt 는 승인 전 주석만(가짜 게시자 ID 금지)")
+    fm = re.search(r'</main>\s*<footer class="site-footer[^"]*" id="site-footer">(.*?)</footer>', html, re.S)
+    check(fm is not None, "</main> 바로 뒤 하단 안내(footer#site-footer) 없음")
+    if fm:
+        check(re.search(r'<a href="privacy\.html"[^>]*>', fm.group(1)) and re.search(r'<a href="#disclaimer"[^>]*>', fm.group(1))
+              and "data-contact-placeholder" in fm.group(1), "하단 안내에 개인정보처리방침·면책·문의 자리표시 없음")
+    with open(os.path.join(ROOT, "privacy.html"), encoding="utf-8") as fh:
+        priv = fh.read()
+    check(re.search(r'<html lang="ko">', priv) and all(('<h2 id="pv-%d">%d. ' % (n, n)) in priv for n in range(1, 10)),
+          "privacy.html: lang ko·1~9항 없음")
+    check("<p data-contact-placeholder>" in priv and "Google AdSense" in priv and "쿠키를 쓰지 않고" in priv, "privacy.html: 문의 자리표시·광고 도입 고지·쿠키 문구 없음")
+    check(re.search(r"<script\b", priv) is None and re.search(r'(src|href)="(https?:)?//', priv) is None, "privacy.html: 스크립트·외부 리소스 금지")
+    for name, src in (("index.html", html), ("privacy.html", priv)):
+        check(re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", src) is None, f"{name}: 이메일 형식 금지(문의는 자리표시만)")
+        check(re.search(r"\b0\d{1,2}-\d{3,4}-\d{4}\b", src) is None, f"{name}: 전화번호 형식 금지")
+        check(re.search(r"adsbygoogle|ca-pub-|pagead2\.googlesyndication|googletagmanager|gtag\(|data-ad-client", src, re.I) is None, f"{name}: 실제 광고/추적 코드 흔적")
 
     # 저장소 위생
     with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
