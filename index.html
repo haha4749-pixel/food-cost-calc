@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>식품 원가·배합비·로스율 계산기 | 납품단가 역산</title>
+<meta name="description" content="식품 제조·납품 실무용 무료 계산기. 원재료 단가·투입량·손질 수율과 공정 수율·포장비·가공비·불량률로 완제품 1개·1kg·1박스 원가를 내고 목표 마진율별 납품단가를 역산합니다.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="related-tools.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <h1 id="page-title">식품 원가·배합비·로스율 계산기</h1>
+    <p class="subtitle">원재료 로스율까지 넣고 개당 원가와 목표 마진별 납품단가를 한 번에</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="example-note" id="example-note">처음 들어 있는 값은 계산 방법을 보여 주는 <strong>예시</strong>입니다. 실제 거래 단가가 아니니 내 값으로 바꿔 쓰세요. 숫자 칸에는 <code>25,000원</code>·<code>2만5천</code>·<code>1.5만</code>처럼 써도 됩니다.</p>
+
+  <!-- 광고 자리: 실제 광고 코드 없음. 승인 후 이 div 안에만 넣는다. -->
+  <div class="ad-slot" id="ad-top" data-ad-placeholder="top" aria-label="광고 영역"><span>광고 영역</span></div>
+
+  <!-- ① 원재료 배합표 -->
+  <section class="panel" id="panel-ing" data-panel="ing">
+    <h2>① 원재료 배합표 (1배치 기준)</h2>
+    <p class="note">구매가·구매량은 거래명세서의 묶음 그대로(예: 10kg 18,000원). 투입량은 손질 후 실제로 넣는 양, 손질 수율은 다듬고 남는 비율(꼭지·껍질 제거 후 90%면 90)입니다.</p>
+    <div class="ing-head" aria-hidden="true">
+      <span>원재료명</span><span>구매가(원)</span><span>구매량</span><span>단위</span><span>투입량</span><span>단위</span><span>손질 수율(%)</span><span></span>
+    </div>
+    <div id="ing-list" class="ing-list"></div>
+    <div class="row-actions">
+      <button type="button" id="btn-add-row" class="btn-ghost">+ 원재료 줄 추가</button>
+      <button type="button" id="btn-example" class="btn-ghost">예시 값 다시 넣기</button>
+      <button type="button" id="btn-clear" class="btn-ghost">모두 비우기</button>
+    </div>
+  </section>
+
+  <!-- ② 생산·포장·가공 -->
+  <section class="panel" id="panel-batch" data-panel="batch">
+    <h2>② 생산량·포장·가공비</h2>
+    <form class="grid" id="form-batch" autocomplete="off" onsubmit="return false">
+      <label><span>원가 기준 단위</span>
+        <select id="basis"><option value="piece" selected>완제품 1개(봉·병·캔)</option><option value="box">1박스</option><option value="kg">1kg</option></select></label>
+      <label><span>공정 수율(%, 가열·탈수·충진 손실 반영)</span><input id="py" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" value="95"></label>
+      <label><span>1개 내용량(g, mL는 g로 환산)</span><input id="nw" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" value="400"></label>
+      <label><span>배치당 완제품 수량(개, 선택 — 비우면 중량으로 계산)</span><input id="pcs" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="int" value=""></label>
+      <label><span>박스 입수(개/박스)</span><input id="pb" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="int" value="12"></label>
+      <label><span>포장·부자재비(원/개: 용기·뚜껑·라벨 등)</span><input id="pkg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="won" value="350"></label>
+      <label><span>박스·외포장비(원/박스)</span><input id="bx" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="won" value="800"></label>
+      <label><span>배치 가공비(원/배치: 인건비·수도광열·가스 등)</span><input id="oh" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="won" value="150,000"></label>
+      <label><span>불량·폐기율(%)</span><input id="df" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-num="dec" value="2"></label>
+    </form>
+    <div class="result" id="out-cost" aria-live="polite"></div>
+  </section>
+
+  <!-- ③ 납품단가 역산 -->
+  <section class="panel" id="panel-price" data-panel="price">
+    <h2>③ 목표 마진율별 납품단가 역산</h2>
+    <form class="grid" id="form-price" autocomplete="off" onsubmit="return false">
+      <label><span>목표 마진율(%, 납품단가 기준)</span><input id="mg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" value="25"></label>
+      <label><span>거래처 수수료·장려금(%, 없으면 0)</span><input id="fee" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" value="0"></label>
+      <label><span>단가 올림 단위</span>
+        <select id="rnd"><option value="0">올림 없음</option><option value="1">1원</option><option value="10" selected>10원</option><option value="100">100원</option></select></label>
+      <label><span>부가세</span>
+        <select id="tax"><option value="taxable" selected>과세(10%, 가공식품 등)</option><option value="exempt">면세(미가공 농산물 등)</option></select></label>
+      <label><span>거래처 제시 단가(원, 선택 — 넣으면 마진 확인)</span><input id="offer" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-num="won" value=""></label>
+    </form>
+    <div class="result" id="out-price" aria-live="polite"></div>
+    <div class="copy-card" id="cc-main">
+      <p class="copy-line" id="line-main" aria-live="polite"></p>
+      <button type="button" class="btn-copy-line" id="copy-main" data-copy-line="main">한 줄 복사</button>
+    </div>
+    <p class="note">마진율 = (납품단가 − 원가 − 수수료) ÷ 납품단가. 권장 납품단가 = 원가 ÷ (1 − 마진율 − 수수료율)을 올림 단위로 올린 값입니다. 마크업(원가 대비 이익률)과 다르니 거래처와 기준을 맞추세요.</p>
+  </section>
+
+  <div class="actions">
+    <button type="button" id="btn-copy" class="btn-primary">결과 전체 복사</button>
+    <button type="button" id="btn-print" class="btn-ghost">인쇄</button>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 관련 도구: 트랙2 허브 위젯(related-tools.js). 배포 전 도구는 링크 없이 '배포 전'으로만 나온다 -->
+  <section class="related" id="related-tools" data-related-tools data-current="food-cost-calc">
+    <h2>관련 도구</h2>
+    <ul></ul>
+  </section>
+
+  <div class="ad-slot" id="ad-bottom" data-ad-placeholder="bottom" aria-label="광고 영역"><span>광고 영역</span></div>
+
+  <section class="disclaimer" id="disclaimer">
+    <h2>면책 안내</h2>
+    <p>이 계산기는 입력한 값으로만 계산하는 참고용 도구입니다. 화면의 기본값은 예시이며 실제 시세·거래 단가가 아닙니다. 실제 원가에는 감가상각·재고 손실·운송비·판매관리비 등 넣지 않은 비용이 더 있을 수 있고, 과세·면세 구분은 품목에 따라 다르므로 세무 담당자에게 확인하세요. 계산 결과로 이익을 보장하지 않습니다.</p>
+    <p class="note">입력값은 이 브라우저 안에서만 계산되며 서버로 전송되지 않습니다. 부피(mL·L)는 1mL = 1g 으로 환산합니다(식초·간장 등 비중이 1과 다르면 g 으로 바꿔 넣으세요).</p>
+  </section>
+</main>
+
+<template id="ing-row-tpl">
+  <div class="ing-row" data-ing-row>
+    <label class="f-name"><span class="m-label">원재료명</span><input type="text" data-f="name" autocomplete="off" enterkeyhint="next" maxlength="40" placeholder="예: 오이"></label>
+    <label class="f-price"><span class="m-label">구매가(원)</span><input type="text" data-f="price" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="won" placeholder="18,000"></label>
+    <label class="f-bq"><span class="m-label">구매량</span><input type="text" data-f="buyQty" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" placeholder="10"></label>
+    <label class="f-bu"><span class="m-label">구매 단위</span><select data-f="buyUnit"><option value="kg" selected>kg</option><option value="g">g</option><option value="l">L</option><option value="ml">mL</option><option value="ea">개</option></select></label>
+    <label class="f-uq"><span class="m-label">투입량(손질 후)</span><input type="text" data-f="useQty" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" placeholder="60"></label>
+    <label class="f-uu"><span class="m-label">투입 단위</span><select data-f="useUnit"><option value="kg" selected>kg</option><option value="g">g</option><option value="l">L</option><option value="ml">mL</option><option value="ea">개</option></select></label>
+    <label class="f-yield"><span class="m-label">손질 수율(%)</span><input type="text" data-f="yieldPct" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="dec" placeholder="100"></label>
+    <button type="button" class="btn-del" data-del-row aria-label="이 원재료 줄 삭제">삭제</button>
+  </div>
+</template>
+
+<script src="calc.js"></script>
+<script src="app.js"></script>
+<script src="related-tools.js" defer></script>
+</body>
+</html>

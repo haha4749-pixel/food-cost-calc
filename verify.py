@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""식품 원가·배합비·납품단가 역산 계산기(트랙2 4호) index.html 및 정적 파일 검증 (파이썬 표준 라이브러리만).
+
+- 필수 id 존재, id 중복 없음, 원재료 줄 <template> 안에는 id 없음(줄 복제 시 중복 방지)
+- 외부 스크립트/스타일/이미지/iframe 없음(로컬 파일만), 인라인 script 없음, 인라인 이벤트 핸들러는 onsubmit 만 허용
+- meta viewport / meta description / title / lang
+- 광고 자리는 빈 placeholder(실제 AdSense 코드·게시자 ID·추적 코드 없음)
+- 관련 도구 칸은 트랙2 허브 위젯(data-related-tools, data-current="food-cost-calc") — 정적 링크 없음
+- 모바일 입력: type=number 없음, 숫자 칸(data-num)은 type=text + inputmode + enterkeyhint
+- 납품단가 결과 아래 한 줄 복사 카드(요약 문장 + 복사 버튼)
+- 예시 값 안내(예시 표기)·면책 문구(참고용·보장하지 않음)·과장 표현 금지
+- JS 파일에 네트워크 호출(fetch/XMLHttpRequest/WebSocket/sendBeacon/외부 URL)·eval·innerHTML·저장소 사용 없음
+- 저장소에 desktop.ini 없음, test/ 아래에는 *.test.js 만
+
+사용: python verify.py   (종료 코드 0 = 통과)
+"""
+import os
+import re
+import subprocess
+import sys
+from html.parser import HTMLParser
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+REQUIRED_IDS = [
+    # ① 원재료
+    "panel-ing", "ing-list", "ing-row-tpl", "btn-add-row", "btn-example", "btn-clear",
+    # ② 생산·포장·가공
+    "panel-batch", "basis", "py", "nw", "pcs", "pb", "pkg", "bx", "oh", "df", "out-cost",
+    # ③ 납품단가
+    "panel-price", "mg", "fee", "rnd", "tax", "offer", "out-price",
+    # 한 줄 복사 카드·공통
+    "cc-main", "line-main", "copy-main", "btn-copy", "btn-print", "toast", "page-title", "example-note",
+    "ad-top", "ad-bottom", "related-tools", "disclaimer",
+]
+LOCAL_FILES = ["index.html", "calc.js", "app.js", "style.css", "README.md", "run_tests.py",
+               "related-tools.js", "related-tools.css", ".gitignore", ".gitattributes"]
+JS_FILES = ["calc.js", "app.js"]
+WIDGET_JS = "related-tools.js"  # 트랙2 허브 0003 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
+ROW_FIELDS = ("name", "price", "buyQty", "buyUnit", "useQty", "useUnit", "yieldPct")
+VOID = ("input", "meta", "link", "br", "img")
+
+
+class Collector(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags = []          # (tag, attrs dict)
+        self.text_by_id = {}
+        self._stack = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.tags.append((tag, a))
+        if tag not in VOID:
+            self._stack.append(a.get("id"))
+
+    def handle_endtag(self, tag):
+        if tag not in VOID and self._stack:
+            self._stack.pop()
+
+    def handle_data(self, data):
+        for i in self._stack:
+            if i:
+                self.text_by_id[i] = self.text_by_id.get(i, "") + data
+
+
+def is_external(url):
+    return bool(re.match(r"^\s*(https?:)?//", url or "", re.I)) or (url or "").strip().lower().startswith("data:text/javascript")
+
+
+def main():
+    errors = []
+    checks = 0
+
+    def check(cond, msg):
+        nonlocal checks
+        checks += 1
+        if not cond:
+            errors.append(msg)
+
+    for f in LOCAL_FILES:
+        check(os.path.isfile(os.path.join(ROOT, f)), f"파일 없음: {f}")
+
+    with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    with open(os.path.join(ROOT, "app.js"), encoding="utf-8") as fh:
+        app_src = fh.read()
+    p = Collector()
+    p.feed(html)
+
+    ids = [a.get("id") for _, a in p.tags if a.get("id")]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    check(not dup, f"id 중복: {dup}")
+    for rid in REQUIRED_IDS:
+        check(rid in ids, f"필수 id 없음: #{rid}")
+
+    html_tag = next((a for t, a in p.tags if t == "html"), {})
+    check(html_tag.get("lang") == "ko", "html lang=\"ko\" 아님")
+    metas = [a for t, a in p.tags if t == "meta"]
+    vp = next((m for m in metas if m.get("name") == "viewport"), None)
+    check(vp is not None and "width=device-width" in (vp.get("content") or ""), "meta viewport(width=device-width) 없음")
+    desc = next((m for m in metas if m.get("name") == "description"), None)
+    check(desc is not None and 50 <= len(desc.get("content") or "") <= 160, "meta description 없음 또는 길이(50~160자) 벗어남")
+    check(any(m.get("charset", "").lower() == "utf-8" for m in metas), "meta charset utf-8 없음")
+    check(re.search(r"<title>[^<]{10,}</title>", html) is not None, "title 없음")
+
+    scripts = [a for t, a in p.tags if t == "script"]
+    for s in scripts:
+        src = s.get("src")
+        check(src is not None, "인라인 script 금지(파일로 분리)")
+        check(not is_external(src), f"외부 스크립트: {src}")
+        if src:
+            check(os.path.isfile(os.path.join(ROOT, src)), f"스크립트 파일 없음: {src}")
+    order = [s.get("src") for s in scripts]
+    check(order == ["calc.js", "app.js", "related-tools.js"], "스크립트 순서(calc.js → app.js → related-tools.js) 잘못됨")
+    widget_tag = next((s for s in scripts if s.get("src") == WIDGET_JS), {})
+    check("defer" in widget_tag, "related-tools.js 는 defer 로 불러야 함(app.js 다음 실행)")
+    links = [a.get("href") for t, a in p.tags if t == "link"]
+    check("related-tools.css" in links and "style.css" in links, "style.css / related-tools.css 링크 없음")
+    for t, a in p.tags:
+        for attr in ("href", "src", "action", "data", "poster"):
+            if attr in a and t != "a":
+                check(not is_external(a[attr]), f"외부 리소스: <{t} {attr}={a[attr]}>")
+        if t in ("iframe", "object", "embed", "img"):
+            errors.append(f"허용하지 않는 태그: <{t}>")
+        for attr in a:
+            if attr.startswith("on") and attr != "onsubmit":
+                errors.append(f"인라인 이벤트 핸들러 금지: <{t} {attr}>")
+            if attr == "onsubmit":
+                check(a[attr] == "return false", f"onsubmit 은 'return false' 만 허용: {a[attr]}")
+
+    # 광고 자리: 빈 placeholder 만, 추적 코드 없음
+    ad_slots = [a for t, a in p.tags if "ad-slot" in (a.get("class") or "").split()]
+    check(len(ad_slots) >= 2, "광고 placeholder(.ad-slot) 2개 이상 필요")
+    for a in ad_slots:
+        check(a.get("data-ad-placeholder"), f"광고 자리 data-ad-placeholder 없음: #{a.get('id')}")
+    everything = (html + app_src).lower()
+    for bad in ("adsbygoogle", "ca-pub-", "pagead2.googlesyndication", "googletagmanager", "gtag(", "data-ad-client",
+                "google-analytics", "fbq(", "clarity.ms", "hotjar"):
+        check(bad not in everything, f"실제 광고/추적 코드 흔적: {bad}")
+
+    # 관련 도구: 허브 위젯 칸, 정적 링크 없음
+    m = re.search(r'<section[^>]*id="related-tools".*?</section>', html, re.S)
+    check(m is not None, "관련 도구 섹션 없음")
+    if m:
+        sec = m.group(0)
+        check("<a " not in sec and "href" not in sec, "관련 도구 칸에 정적 링크가 있음(링크는 위젯이 공개 도구만 만듦)")
+        check("data-related-tools" in sec and 'data-current="food-cost-calc"' in sec, "관련 도구 칸에 data-related-tools / data-current 없음")
+        check("<ul>" in sec, "관련 도구 칸에 <ul> 없음")
+
+    # 모바일 입력: 숫자 칸
+    inputs = [a for t, a in p.tags if t == "input"]
+    check(not any(a.get("type") == "number" for a in inputs), "type=number 입력칸이 남아 있음(콤마 입력·키패드 문제)")
+    nums = [a for a in inputs if "data-num" in a]
+    check(len(nums) == 15, f"숫자 칸(data-num) 수(정적 11 + 템플릿 4 = 15) 다름: {len(nums)}")
+    for a in nums:
+        name = a.get("id") or a.get("data-f")
+        check(a.get("type") == "text", f"#{name}: 숫자 칸은 type=text")
+        check(a.get("inputmode") in ("decimal", "numeric"), f"#{name}: inputmode 없음")
+        check(a.get("enterkeyhint") in ("next", "done"), f"#{name}: enterkeyhint 없음")
+        check(a.get("data-num") in ("won", "dec", "int"), f"#{name}: data-num 값")
+    check(sum(1 for a in nums if a.get("enterkeyhint") == "done") >= 2, "패널 마지막 숫자 칸 enterkeyhint=done 없음")
+    tpl = re.search(r'<template id="ing-row-tpl">(.*?)</template>', html, re.S)
+    check(tpl is not None and ' id="' not in tpl.group(1), "원재료 줄 템플릿 없음 또는 템플릿 안에 id 있음(복제 시 중복)")
+    if tpl:
+        for f in ROW_FIELDS:
+            check(f'data-f="{f}"' in tpl.group(1), f"원재료 줄 템플릿에 data-f={f} 없음")
+
+    # 한 줄 복사 카드: 납품단가 결과 바로 아래
+    cm = re.search(r'id="out-price"[^>]*></div>\s*<div class="copy-card" id="cc-main">\s*<p class="copy-line" id="line-main"[^>]*></p>\s*'
+                   r'<button type="button" class="btn-copy-line" id="copy-main" data-copy-line="main"', html)
+    check(cm is not None, "납품단가 결과 아래 한 줄 복사 카드 구조 없음")
+
+    # 예시 표기·면책·과장 표현
+    dis = p.text_by_id.get("disclaimer", "")
+    check("참고용" in dis and "예시" in dis and "보장하지 않습니다" in dis, "면책 문구에 참고용·예시·보장하지 않음 안내 없음")
+    check("예시" in p.text_by_id.get("example-note", ""), "예시 값 안내 없음")
+    ex = re.search(r"var EXAMPLE = \[(.*?)\];", app_src, re.S)
+    names = re.findall(r"name: '([^']*)'", ex.group(1)) if ex else []
+    check(len(names) >= 3 and all(n.endswith("(예시)") for n in names), "예시 원재료 이름에 (예시) 표기 없음")
+    for bad in ("무조건", "100% 정확", "수익 보장", "확실한 수익", "최저가 보장", "대박", "업계 최고"):
+        check(bad not in html and bad not in app_src, f"과장·보장 표현: {bad}")
+
+    # JS 네트워크 호출 등 금지
+    banned = (r"\bfetch\s*\(", r"XMLHttpRequest", r"WebSocket", r"sendBeacon", r"https?://", r"\bimport\s*\(", r"\beval\s*\(", r"innerHTML",
+              r"outerHTML", r"document\.write", r"localStorage", r"sessionStorage", r"document\.cookie", r"new Function", r"insertAdjacentHTML")
+    for f in JS_FILES + [WIDGET_JS]:
+        with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
+            src = fh.read()
+        for pat in banned:
+            if f == WIDGET_JS and pat == r"https?://":
+                continue  # 위젯 데이터의 공개 도구 주소(링크 대상일 뿐 요청 아님)
+            check(re.search(pat, src) is None, f"{f}: 금지 패턴 {pat}")
+    with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
+        wsrc = fh.read()
+    check("BEGIN GENERATED DATA" in wsrc and '"food-cost-calc"' in wsrc, "related-tools.js 가 4호를 포함한 허브 위젯(0003) 사본이 아님")
+    for u in re.findall(r"https?://[^\s\"']+", wsrc):
+        check(u.startswith("https://"), f"related-tools.js: https 아닌 주소 {u}")
+    with open(os.path.join(ROOT, "style.css"), encoding="utf-8") as fh:
+        css = fh.read()
+    check(re.search(r"@import|url\(\s*['\"]?(https?:)?//", css) is None, "style.css 외부 리소스")
+
+    # 저장소 위생
+    with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
+        check(re.search(r"^desktop\.ini$", fh.read(), re.M | re.I) is not None, ".gitignore 에 desktop.ini 없음")
+    test_dir = os.path.join(ROOT, "test")
+    for name in os.listdir(test_dir):
+        if name.lower() == "desktop.ini":
+            continue  # 작업 폴더에만 있을 수 있음(커밋 여부는 아래 git 검사)
+        check(name.endswith(".test.js"), f"test/ 아래 테스트 아닌 파일: {name}")
+    try:
+        tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        if tracked.returncode == 0 and tracked.stdout.strip():
+            files = tracked.stdout.split()
+            check(not any(os.path.basename(x).lower() == "desktop.ini" for x in files), "desktop.ini 가 커밋됨")
+            check(not any(x.startswith("test/") and not x.endswith(".test.js") for x in files), "test/ 아래 테스트 아닌 파일이 커밋됨")
+    except FileNotFoundError:
+        pass
+
+    if errors:
+        print(f"[verify.py] 실패 {len(errors)}건 / 검사 {checks}건")
+        for e in errors:
+            print("  - " + e)
+        return 1
+    print(f"[verify.py] 통과: 검사 {checks}건")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

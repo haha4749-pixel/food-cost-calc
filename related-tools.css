@@ -1,0 +1,5 @@
+/* 관련 도구 위젯 선택 스타일. 각 도구의 기존 .related / .related-item 스타일 위에 덧붙이는 최소 규칙. */
+.related-link { font-weight: 600; }
+.related-desc { color: inherit; opacity: .85; font-size: .9375em; }
+.related-badge { display: inline-block; font-size: .75em; font-weight: 600; border-radius: 6px; padding: 0 6px; color: #8a5a00; background: #fff4dc; vertical-align: middle; }
+@media print { [data-related-tools] { display: none; } }
