@@ -28,7 +28,7 @@
     "hub": {
       "name": "실무 계산 도구 모음",
       "nameEn": "Practical calculator hub",
-      "url": null
+      "url": "https://haha4749-pixel.github.io/track2-hub/"
     },
     "tools": [
       {
@@ -54,8 +54,8 @@
         "nameEn": "Import cost, margin and shelf-life calculator",
         "tagline": "랜딩코스트·마진율·잔존율을 한 화면에서",
         "taglineEn": "Landed cost, margin and remaining shelf life in one page",
-        "status": "predeploy",
-        "url": null,
+        "status": "live",
+        "url": "https://haha4749-pixel.github.io/import-margin-calc/",
         "related": [
           "label-quote-tools",
           "segeumsem",
@@ -69,8 +69,8 @@
         "nameEn": "Food label checker and B2B quote generator",
         "tagline": "표시 누락 체크와 B2B 견적표를 한 번에",
         "taglineEn": "Label omission check and printable B2B quotes",
-        "status": "predeploy",
-        "url": null,
+        "status": "live",
+        "url": "https://haha4749-pixel.github.io/label-quote-tools/",
         "related": [
           "import-margin-calc",
           "segeumsem",
@@ -84,8 +84,8 @@
         "nameEn": "Food cost, recipe and wholesale price calculator",
         "tagline": "원재료 로스율까지 넣고 개당 원가·납품단가를 한 번에",
         "taglineEn": "Unit cost with trim and process loss, then a target-margin wholesale price",
-        "status": "predeploy",
-        "url": null,
+        "status": "live",
+        "url": "https://haha4749-pixel.github.io/food-cost-calc/",
         "related": [
           "import-margin-calc",
           "label-quote-tools",
@@ -100,8 +100,8 @@
         "nameEn": "Delivery app fee and real take-home margin calculator",
         "tagline": "배달앱·카드수수료·부가세까지 빼고 1건에 남는 돈",
         "taglineEn": "Per-order profit after delivery app fees, card fees and VAT",
-        "status": "predeploy",
-        "url": null,
+        "status": "live",
+        "url": "https://haha4749-pixel.github.io/delivery-margin-calc/",
         "related": [
           "food-cost-calc",
           "segeumsem",
