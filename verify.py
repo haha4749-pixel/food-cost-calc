@@ -258,15 +258,15 @@ def main():
     check(fm is not None, "</main> 바로 뒤 하단 안내(footer#site-footer) 없음")
     if fm:
         check(re.search(r'<a href="privacy\.html"[^>]*>', fm.group(1)) and re.search(r'<a href="#disclaimer"[^>]*>', fm.group(1))
-              and "data-contact-placeholder" in fm.group(1), "하단 안내에 개인정보처리방침·면책·문의 자리표시 없음")
+              and "haha4749@gmail.com" in fm.group(1) and "https://github.com/haha4749-pixel/track2-hub/issues" in fm.group(1), "하단 안내에 개인정보처리방침·면책·문의 창구 없음")
     with open(os.path.join(ROOT, "privacy.html"), encoding="utf-8") as fh:
         priv = fh.read()
     check(re.search(r'<html lang="ko">', priv) and all(('<h2 id="pv-%d">%d. ' % (n, n)) in priv for n in range(1, 10)),
           "privacy.html: lang ko·1~9항 없음")
-    check("<p data-contact-placeholder>" in priv and "Google AdSense" in priv and "쿠키를 쓰지 않고" in priv, "privacy.html: 문의 자리표시·광고 도입 고지·쿠키 문구 없음")
-    check(re.search(r"<script\b", priv) is None and re.search(r'(src|href)="(https?:)?//', priv) is None, "privacy.html: 스크립트·외부 리소스 금지")
+    check("운영자 문의 창구: haha4749@gmail.com · GitHub Issues(https://github.com/haha4749-pixel/track2-hub/issues)" in priv and "Google AdSense" in priv and "쿠키를 쓰지 않고" in priv, "privacy.html: 문의 창구·광고 도입 고지·쿠키 문구 없음")
+    check(re.search(r"<script\b", priv) is None and re.search(r'(src|href)="(https?:)?//', priv) is None and "mailto:" not in priv and "tel:" not in priv, "privacy.html: 스크립트·외부 리소스 금지")
     for name, src in (("index.html", html), ("privacy.html", priv)):
-        check(re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", src) is None, f"{name}: 이메일 형식 금지(문의는 자리표시만)")
+        check(all(e == "haha4749@gmail.com" for e in re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", src)), f"{name}: 정한 문의 창구 외 이메일 금지")
         check(re.search(r"\b0\d{1,2}-\d{3,4}-\d{4}\b", src) is None, f"{name}: 전화번호 형식 금지")
         check(re.search(r"adsbygoogle|ca-pub-|pagead2\.googlesyndication|googletagmanager|gtag\(|data-ad-client", src, re.I) is None, f"{name}: 실제 광고/추적 코드 흔적")
 

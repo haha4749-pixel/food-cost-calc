@@ -59,10 +59,10 @@ test('하단 안내: </main> 바로 뒤, 개인정보처리방침·면책(#discl
   const foot = m[0];
   assert.match(foot, /<a href="privacy\.html"[^>]*>개인정보처리방침<\/a>/);
   assert.match(foot, /<a href="#disclaimer"[^>]*>면책 안내<\/a>/);
-  assert.match(foot, /data-contact-placeholder[^>]*>문의: 정식 공개 때 이 자리에 안내합니다</);
+  assert.match(foot, /footer-contact[^>]*>문의: haha4749@gmail\.com · GitHub Issues: https:\/\/github\.com\/haha4749-pixel\/track2-hub\/issues</);
   assert.match(html, /id="disclaimer"/);
   for (const src of [html, privacy]) {
-    assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(src), '이메일 형식 금지(문의는 자리표시만)');
+    assert.deepEqual([...src.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)].map(m => m[0]).filter(e => e !== 'haha4749@gmail.com'), [], '정한 문의 창구 외 이메일 금지');
     assert.ok(!/\b0\d{1,2}-\d{3,4}-\d{4}\b/.test(src), '전화번호 형식 금지');
     assert.ok(!/adsbygoogle|ca-pub-|pagead2\.googlesyndication|googletagmanager|gtag\(|data-ad-client/.test(src), '광고·추적 코드 금지');
   }
@@ -79,7 +79,7 @@ test('privacy.html: 9개 항목·수집 없음·쿠키 없음·광고 도입 전
   assert.match(privacy, /쿠키를 쓰지 않고/);
   assert.match(privacy, /Google AdSense/);
   assert.match(privacy, /도입 전에 이 방침에 제3자 이름·쿠키 사용 목적/);
-  assert.match(privacy, /<p data-contact-placeholder>정식 공개 때 운영자 문의 창구/);
+  assert.match(privacy, /<p>운영자 문의 창구: haha4749@gmail\.com · GitHub Issues\(https:\/\/github\.com\/haha4749-pixel\/track2-hub\/issues\)/);
   assert.ok(privacy.includes(`<a href="./">← ${NAME}</a>`));
   assert.match(privacy, /<a href="\.\/#disclaimer">면책 안내<\/a>/);
   assert.ok(!/<script\b/.test(privacy), 'privacy.html 에 스크립트 없음');
